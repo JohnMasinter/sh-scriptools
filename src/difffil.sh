@@ -2,6 +2,9 @@
 # difffil.sh
 #
 # provide several formatted output options when diff'ing two files
+# Usage:
+# $ source difffil.sh
+# $ diff1 fil1.py fil2.py
 #
 # 1.0, 04/01/1999, initial set of formats
 #
@@ -38,17 +41,17 @@ diff4() {
 diff5() {
    format="%-50s | %-50s\n"
    comm --output-delimiter=: $1 $2 |
-   while IFS= read -r line; do      
+   while IFS= read -r line; do
        case $line in
            ::*) line=${line#::}; printf "$format" "$line" "$line" ;;
            :*)  line=${line#:};  printf "$format" "" "$line" ;;
-           *)                    printf "$format" "$line" "" ;;     
+           *)                    printf "$format" "$line" "" ;;
        esac
    done
 }
 
 diff6() { diff -wBu $1 $2 | colordiff | cat -n }
- 
+
 #------------------------------------------------------------------------------------------
 # Main
 
