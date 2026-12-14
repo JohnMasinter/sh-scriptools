@@ -1,0 +1,156 @@
+# bashrc_mac
+# John F Masinter bashrc 
+# source this file, do not execute, do not chmod +x, leave it in ~/bin
+
+# your top ~/.bash_profile should have only this:
+# [ -f /etc/bashrc ]   && . /etc/bashrc       # Source global definitions
+# [ -f $HOME/.bashrc ] && . $HOME/.bashrc     # source user
+# export BASH_SILENCE_DEPRECATION_WARNING=1   # silence zsh default shell on macOS
+
+# your top ~/.bashrc should have only this:
+# export PATH="/usr/bin:/bin:/usr/sbin:/sbin:$HOME/bin"
+# [ -f $HOME/bin/bashrc_mac ] && source $HOME/bin/bashrc_mac
+
+# Section
+# 0. setup full path
+# 1. set shell opts, prompt
+# 2. setup aliases to my scripts
+# 3. setup aliases to system cmds
+
+#--------------------------------------------------------------------------------
+# 0. setup full path
+
+export PATH="\
+$HOME/bin:\
+$HOME/.local/bin:\
+$HOME/Library/Python/3.9/bin:\
+/usr/local/bin:\
+/System/Cryptexes/App/usr/bin:\
+/usr/bin:\
+/bin:\
+/usr/sbin:\
+/sbin:\
+/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/local/bin:\
+/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/bin:\
+/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/appleinternal/bin:\
+/pkg/env/global/bin:\
+/Library/Apple/usr/bin:\
+/usr/local/go/bin:\
+/opt/homebrew/bin:\
+/opt/homebrew/opt/coreutils/libexec/gnubin:\
+/opt/podman/bin:\
+"
+
+# *** keep homebrew and other add-ons at end of path, to not conflict with macos utils of same name!
+# original path
+# /usr/local/bin:/System/Cryptexes/App/usr/bin:/usr/bin:/bin:/usr/sbin:/sbin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/local/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/appleinternal/bin:/pkg/env/global/bin:/Library/Apple/usr/bin:/usr/local/go/bin
+
+#--------------------------------------------------------------------------------
+# 1. set shell opts, prompt
+
+# cmd line editing vim style
+set -o vi
+
+# prompt
+U=$(id -un); [ "$U" == "john.masinter_cn" ] && U="john"; export U
+H=$(hostname -s); [ "$H" == "H64FRVVLY7"  ] && H="mac";  export H
+export PS1="$U@$H:"'\w:$WINDOW:\$ '
+
+# work paths and env vars
+[ -f aliaswork.inc ] && source aliaswork.inc
+
+#--------------------------------------------------------------------------------
+# 2. setup aliases to my scripts
+
+# many .sh files
+SH="mp.sh mpall.sh filnam.sh findit.sh diffdir.sh showpath.sh"
+for S in $SH ; do
+   [ -x $S ] && alias ${S/.sh/}=$S
+done
+
+# many .py files
+#PY="mailit.py"
+#for S in $PY ; do
+#   [ -x $S ] && alias ${S/.py/}=$S
+#done
+
+#--------------------------------------------------------------------------------
+# 3. setup aliases to system cmds
+
+# do not put homebrew nor macports in path before system dirs
+alias sed="gsed"
+alias jq="gjq"
+alias ifc="ifconfig -a | grep -e '^[[:alpha:]]' -e 'inet '"
+
+# process list
+alias pst="pstree | less"
+psme() { /bin/ps | grep " -bash" | grep -v grep | awk '{print $1}'; }
+alias psm="pstree $(psme)"
+
+# kubernetes
+alias pm="/opt/podman/bin/podman"    # startup: podman machine init; podman machine start; podman info
+# one-time: podman machine init # each boot: podman machine start
+alias kc="$HOME/.local/bin/kubectl"
+
+# aspell with personal exception word list
+export AWORDS="$HOME/bin/aspell-mywords.pws"
+alias spellit="aspell -p $AWORDS list | sort | uniq"
+# used as: cat file | spellit
+
+# python via pyenv
+alias python="python3"
+alias python3.13="/Users/john.masinter_cn/.pyenv/versions/3.13.13/bin/python3.13"
+alias venv='echo $VIRTUAL_ENV'   # show which venv is active, if any
+
+# proper OpenSSL ## NOTE on mac, /usr/bin/openssl version --> LibreSSL 3.3.6
+alias  OSSL="/opt/homebrew/Cellar/openssl@4/4.1.0/bin/openssl"
+export OSSL="/opt/homebrew/Cellar/openssl@4/4.1.0/bin/openssl"
+# OSSL version --> OpenSSL 4.1.0 23 Oct 2026 (Library: OpenSSL 4.1.0 23 Oct 2026)
+
+# often used system cmds
+alias al="aspell list | sort | uniq"
+alias rm="rm.sh"
+alias rmrf="/bin/rm -rf"
+alias poweroff="poweroff.sh"
+alias auth="~/bin/auth.sh"
+alias vi="echo Please use vim"
+alias dir='echo "Please use ls instead."'
+alias dirl='echo "Please use ll or l. instead."'
+alias cp='cp -p'
+alias ldd="otool -L"
+alias dots="while true; do echo -n '.'; sleep 10; done"
+
+# media files, images, video, audio, all
+MyImg='*.jpg *.jpeg *.png *.gif *.webp *.bmp *.svg *.tiff *.heif *.eps *.psd *.xcf *.indd *.ai *,raw'
+MyAud='*.mp3 *.wav *.ape *.aac *.ogg *.flac *.alac *.aiff *.dsd *.pcm'
+MyVid='*.mp4 *.mov *.avi *.wmv *.flv *.webm *.mkv *.h264 *.h265'
+MyAll="$MyImg $MyAud $MyVid"
+alias lm="/bin/ls    $MyAll 2>/dev/null"  # ls media files
+alias LM="/bin/ls -l $MyAll 2>/dev/null"  # ll media files
+# sed 's/ \*\.[a-z]*[0-9]*//g' # filter any "*.blah" warnings
+
+# file listing shortcuts
+alias ls='/bin/ls -FG'          # ls with color and type
+alias ll='/bin/ls -ohFG'        # ll with color and type
+alias le='/bin/ls -l /etc/'     # list /etc to fill screen
+alias la='/bin/ls -aohFG'       # ll and  hidden
+alias l.='/bin/ls -FladhG .*'   # ll only hidden
+alias lg='ll | grep -i '        # ll with grep 
+alias lt='find . -type f -exec /bin/ls -lthon {} +'  # sort all sub-dirs newest first
+# dir listing
+lld() { ls -lFGh --color=always $* | grep -e '^d' -e '^l' ; }
+lf() { /bin/ls -ohG $1 | grep --color=always "^d"; }
+lF() { F="$1"; [ -z "$F" ] && F="."; find $F -type d -maxdepth 1 | xargs /bin/ls -Gd; }
+LF() { F="$1"; [ -z "$F" ] && F="."; find $F -type d -maxdepth 1 | xargs /bin/ls -ohGd; }
+lstr() { find . -type f -exec stat -f "%m %Sm %N" {} + | sort -n | cut -d' ' -f2- ; }
+
+# review / still needed?
+#alias vi="/opt/local/bin/vim"
+#alias view="/opt/local/bin/view"
+#alias screen="/opt/local/bin/screen"
+alias sc="screencapture -i Screenshot.png"
+alias ss="sudo open -a /System/Library/Frameworks/ScreenSaver.framework/Versions/A/Resources/ScreenSaverEngine.app"
+#alias swim=swim.sh
+#alias eject="drutil eject"
+alias bash5=/opt/local/bin/bash
+
