@@ -3,19 +3,24 @@
 # source this file, do not execute, do not chmod +x, leave it in ~/bin
 
 # your top ~/.bash_profile should have only this:
-# [ -f /etc/bashrc ]   && . /etc/bashrc       # Source global definitions
-# [ -f $HOME/.bashrc ] && . $HOME/.bashrc     # source user
+# [ -f /etc/bashrc ]   && source /etc/bashrc       # Source global definitions
+# [ -f $HOME/.bashrc ] && source $HOME/.bashrc     # source user
 # export BASH_SILENCE_DEPRECATION_WARNING=1   # silence zsh default shell on macOS
+# python pyenv - .bash_profile only (not .bashrc)
+# export PYENV_ROOT="$HOME/.pyenv"
+# PEE="$PYENV_ROOT/shims" && [ -d "$PEE" ] && export PATH="$PEE:$PATH"
+# eval "$(pyenv init -)"
 
 # your top ~/.bashrc should have only this:
 # export PATH="/usr/bin:/bin:/usr/sbin:/sbin:$HOME/bin"
 # [ -f $HOME/bin/bashrc_mac ] && source $HOME/bin/bashrc_mac
 
 # Section
-# 0. setup full path
-# 1. set shell opts, prompt
+# 0. setup path
+# 1. setup shell opts, prompt
 # 2. setup aliases to my scripts
 # 3. setup aliases to system cmds
+# 4. setup ls colors
 
 #--------------------------------------------------------------------------------
 # 0. setup full path
@@ -41,6 +46,11 @@ $HOME/Library/Python/3.9/bin:\
 /opt/podman/bin:\
 "
 
+# MacPorts bin - very old, not used
+# /opt/local/bin:/opt/local/sbin
+# MacPorts man pages
+# export MANPATH="/opt/local/share/man:$MANPATH"
+
 # *** keep homebrew and other add-ons at end of path, to not conflict with macos utils of same name!
 # original path
 # /usr/local/bin:/System/Cryptexes/App/usr/bin:/usr/bin:/bin:/usr/sbin:/sbin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/local/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/appleinternal/bin:/pkg/env/global/bin:/Library/Apple/usr/bin:/usr/local/go/bin
@@ -48,15 +58,37 @@ $HOME/Library/Python/3.9/bin:\
 #--------------------------------------------------------------------------------
 # 1. set shell opts, prompt
 
-# cmd line editing vim style
-set -o vi
+# Bash stuff
+set -o vi            # we like vi-style cmd line editing
+shopt -s cmdhist     # store multi-line cmds as one line'ers
+shopt -s histappend  # append history on exit (not overwrite)
 
-# prompt
+# /usr/bin/vim preferred, but /bin/vi is only avail on mlos install
+VIM=""
+[ -z "$VIM" ] && [ -e /opt/homebrew/bin/vi ] && VIM=/opt/homebrew/bin/vi
+[ -z "$VIM" ] && [ -e /usr/bin/vim         ] && VIM=/usr/bin/vim
+[ -n "$VIM" ] && { export VISUAL="$VIM"; export EDITOR="$VIM"; }
+
+# prompt with gnu-screen number
 U=$(id -un); [ "$U" == "john.masinter_cn" ] && U="john"; export U
-H=$(hostname -s); [ "$H" == "H64FRVVLY7"  ] && H="mac";  export H
-export PS1="$U@$H:"'\w:$WINDOW:\$ '
+H="mac";  export H #H=$(hostname -s); [ "$H" == "H64FRVVLY7"  ] && H="mac"
+#export PS1="$U@$H:"'\w:$WINDOW:\$ '
+if [ $(id -u) -eq 0 ] ; then
+   export PS1="$H:"'\[\033[31m\]$WINDOW\[\033[0m\]:\[\033[33;41;7;1m\]'"$U"'\[\033[0m\]:\w:\$ '
+else
+   export PS1="$H:"'\[\033[32m\]$WINDOW\[\033[0m\]:\[\033[1m\]'"$U"'\[\033[0m\]:\w:\$ '
+fi
 
-# work paths and env vars
+# for rust
+[ -f "$HOME/.cargo/env" ] && source "$HOME/.cargo/env"
+
+# for java
+[ -x /usr/libexec/java_home ] && export JAVA_HOME=$(/usr/libexec/java_home)
+
+# example, only add to path if not already present
+#P="/my/path/blah"; [[ "$PATH" =~ (^|:)"$P"(:|$) ]] || export PATH="$P:$PATH"
+
+# work path and env vars, if any
 [ -f aliaswork.inc ] && source aliaswork.inc
 
 #--------------------------------------------------------------------------------
@@ -153,4 +185,29 @@ alias ss="sudo open -a /System/Library/Frameworks/ScreenSaver.framework/Versions
 #alias swim=swim.sh
 #alias eject="drutil eject"
 alias bash5=/opt/local/bin/bash
+
+#--------------------------------------------------------------------------------
+# 4. setup ls colors
+
+export LS_COLORS='no=00:fi=00:di=01;34:ln=01;30:pi=40;33:so=01;35:do=01;35:bd=40;33;01:cd=40;33;01:or=01;40;37;41:mi=01;05;37;41:su=37;41:sg=30;43:tw=30;42:ow=34;42:st=37;44:ex=01;35'
+
+# run 'dircolors' for current color assignments
+# Below are the color init strings for the basic file types. A color init
+# string consists of one or more of the following numeric codes:
+# Attribute codes:
+# 00=none 01=bold 04=underscore 05=blink 07=reverse 08=concealed
+# Text color codes:
+# 30=black 31=red 32=green 33=yellow 34=blue 35=magenta 36=cyan 37=white
+# Background color codes:
+# 40=black 41=red 42=green 43=yellow 44=blue 45=magenta 46=cyan 47=white
+# NORMAL 00 # global default, although everything should be something.
+# FILE 00 # normal file
+# DIR 01;34 # directory
+# LINK 01;36 # symbolic link
+# FIFO 40;33 # pipe
+# SOCK 01;35 # socket
+# BLK 40;33;01 # block device driver
+# CHR 40;33;01 # character device driver
+# ORPHAN 40;31;01 # symlink to nonexistent file
+
 
