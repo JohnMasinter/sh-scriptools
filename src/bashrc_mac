@@ -91,6 +91,15 @@ fi
 # work path and env vars, if any
 [ -f aliaswork.inc ] && source aliaswork.inc
 
+# freq-files
+alias   HH="grep '#FFF' $ME"                                                 # list these file vars
+export  fa="$HOME/bin/ALIAS.inc"                                             # aliases (this file) #FFF
+export  fg="$HOME/data/doc/john/notes/govcont.html"                          # govt contracts #FFF
+export  fi="$HOME/Library/Mobile Documents/com~apple~CloudDocs"              # iCloud drive (use quotes) #FFF
+export  fn="$HOME/data/doc/john/notes/0-john-per-notes.html"                 # tech notes #FFF
+export  fs="$HOME/data/doc/john/notes/john-scratch.txt"                      # scratch pad #FFF
+export  fc="$HOME/data/doc/john/notes/john-acronyms.txt"                     # acronyms #FFF
+
 #--------------------------------------------------------------------------------
 # 2. setup aliases to my scripts
 
