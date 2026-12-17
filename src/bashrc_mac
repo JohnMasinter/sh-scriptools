@@ -1,26 +1,26 @@
 # bashrc_mac
 # John F Masinter bashrc 
-# source this file, do not execute, do not chmod +x, leave it in ~/bin
+# source this file, do not execute, do not chmod +x, leave it in $HOME/bin
+# remember: use $HOME instead of ~ in bash init files
+# remember: use full paths, do not assume where this is run
 
-# your top ~/.bash_profile should have only this:
-# [ -f /etc/bashrc ]   && source /etc/bashrc       # Source global definitions
-# [ -f $HOME/.bashrc ] && source $HOME/.bashrc     # source user
-# export BASH_SILENCE_DEPRECATION_WARNING=1   # silence zsh default shell on macOS
-# python pyenv - .bash_profile only (not .bashrc)
-# export PYENV_ROOT="$HOME/.pyenv"
-# PEE="$PYENV_ROOT/shims" && [ -d "$PEE" ] && export PATH="$PEE:$PATH"
-# eval "$(pyenv init -)"
+# your top $HOME/.bash_profile should have only this:
+# [ -f /etc/bashrc ]   && source /etc/bashrc    # Source global init
+# [ -f $HOME/.bashrc ] && source $HOME/.bashrc  # source user init
+# export BASH_SILENCE_DEPRECATION_WARNING=1     # silence zsh default shell on macOS
 
-# your top ~/.bashrc should have only this:
+# your top $HOME/.bashrc should have only this:
 # export PATH="/usr/bin:/bin:/usr/sbin:/sbin:$HOME/bin"
 # [ -f $HOME/bin/bashrc_mac ] && source $HOME/bin/bashrc_mac
 
 # Section
-# 0. setup path
-# 1. setup shell opts, prompt
-# 2. setup aliases to my scripts
-# 3. setup aliases to system cmds
-# 4. setup ls colors
+# 0. full path
+# 1. shell opts, prompt
+# 2. app env vars
+# 3. aliases to my scripts
+# 4. aliases to system cmds
+# 5. ls colors
+# 6. home/work env
 
 #--------------------------------------------------------------------------------
 # 0. setup full path
@@ -46,38 +46,39 @@ $HOME/Library/Python/3.9/bin:\
 /opt/podman/bin:\
 "
 
-# MacPorts bin - very old, not used
-# /opt/local/bin:/opt/local/sbin
-# MacPorts man pages
-# export MANPATH="/opt/local/share/man:$MANPATH"
-
 # *** keep homebrew and other add-ons at end of path, to not conflict with macos utils of same name!
 # original path
 # /usr/local/bin:/System/Cryptexes/App/usr/bin:/usr/bin:/bin:/usr/sbin:/sbin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/local/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/appleinternal/bin:/pkg/env/global/bin:/Library/Apple/usr/bin:/usr/local/go/bin
 
+# example, only add value to PATH, if not already present
+#P="/my/path/blah"; [[ "$PATH" =~ (^|:)"$P"(:|$) ]] || export PATH="$P:$PATH"
+
 #--------------------------------------------------------------------------------
 # 1. set shell opts, prompt
 
-# Bash stuff
+# Bash cmd line behavior
 set -o vi            # we like vi-style cmd line editing
 shopt -s cmdhist     # store multi-line cmds as one line'ers
 shopt -s histappend  # append history on exit (not overwrite)
 
-# /usr/bin/vim preferred, but /bin/vi is only avail on mlos install
+# prompt
+U=$(id -un); [ "$U" == "john.masinter_cn" ] && U="john"; export U
+H="mac";  export H; #H=$(hostname -s); [ "$H" == "H64FRVVLY7"  ] && H="mac"
+# simple
+#export PS1="$U@$H:"'\w:$WINDOW:\$ '
+# fancy, if root = highlight username, otherwise regular prompt
+[ $(id -u) -eq 0 ] \
+    && export PS1="$H:"'\[\033[31m\]$WINDOW\[\033[0m\]:\[\033[33;41;7;1m\]'"$U"'\[\033[0m\]:\w:\$ ' \
+    || export PS1="$H:"'\[\033[32m\]$WINDOW\[\033[0m\]:\[\033[1m\]'"$U"'\[\033[0m\]:\w:\$ '
+
+#--------------------------------------------------------------------------------
+# 2. app env vars
+
+# prefer simple vi for app called editor (e.g. git commit, etc.)
 VIM=""
 [ -z "$VIM" ] && [ -e /opt/homebrew/bin/vi ] && VIM=/opt/homebrew/bin/vi
 [ -z "$VIM" ] && [ -e /usr/bin/vim         ] && VIM=/usr/bin/vim
 [ -n "$VIM" ] && { export VISUAL="$VIM"; export EDITOR="$VIM"; }
-
-# prompt with gnu-screen number
-U=$(id -un); [ "$U" == "john.masinter_cn" ] && U="john"; export U
-H="mac";  export H #H=$(hostname -s); [ "$H" == "H64FRVVLY7"  ] && H="mac"
-#export PS1="$U@$H:"'\w:$WINDOW:\$ '
-if [ $(id -u) -eq 0 ] ; then
-   export PS1="$H:"'\[\033[31m\]$WINDOW\[\033[0m\]:\[\033[33;41;7;1m\]'"$U"'\[\033[0m\]:\w:\$ '
-else
-   export PS1="$H:"'\[\033[32m\]$WINDOW\[\033[0m\]:\[\033[1m\]'"$U"'\[\033[0m\]:\w:\$ '
-fi
 
 # for rust
 [ -f "$HOME/.cargo/env" ] && source "$HOME/.cargo/env"
@@ -85,26 +86,27 @@ fi
 # for java
 [ -x /usr/libexec/java_home ] && export JAVA_HOME=$(/usr/libexec/java_home)
 
-# example, only add to path if not already present
-#P="/my/path/blah"; [[ "$PATH" =~ (^|:)"$P"(:|$) ]] || export PATH="$P:$PATH"
+# python pyenv
+export PYENV_ROOT="$HOME/.pyenv"
+eval "$(pyenv init -)"          # add shims to path and sets env vars
+alias python="python3"
+# we have standardized on 3.13, find highest version of 3.13.xx
+P313="$(/bin/ls -1 $HOME/.pyenv/versions/3.13.??/bin/python3.13 2>/dev/null | sort | tail -1)"
+alias python3.13="$P313"         # it's okay if empty string
 
-# work path and env vars, if any
-[ -f aliaswork.inc ] && source aliaswork.inc
+# python venv
+alias venv='echo $VIRTUAL_ENV'  # show which venv is active, if any
 
-# freq-files
-alias   HH="grep '#FFF' $ME"                                                 # list these file vars
-export  fa="$HOME/bin/ALIAS.inc"                                             # aliases (this file) #FFF
-export  fg="$HOME/data/doc/john/notes/govcont.html"                          # govt contracts #FFF
-export  fi="$HOME/Library/Mobile Documents/com~apple~CloudDocs"              # iCloud drive (use quotes) #FFF
-export  fn="$HOME/data/doc/john/notes/0-john-per-notes.html"                 # tech notes #FFF
-export  fs="$HOME/data/doc/john/notes/john-scratch.txt"                      # scratch pad #FFF
-export  fc="$HOME/data/doc/john/notes/john-acronyms.txt"                     # acronyms #FFF
+# aspell with my personal exception word list
+export AWORDS="$HOME/bin/aspell-mywords.pws"
+alias spellit="aspell -p $AWORDS list | sort | uniq"
+alias al='echo "please use spellit, ex: cat file | spellit"'
 
 #--------------------------------------------------------------------------------
-# 2. setup aliases to my scripts
+# 3. setup aliases to my scripts
 
 # many .sh files
-SH="mp.sh mpall.sh filnam.sh findit.sh diffdir.sh showpath.sh"
+SH="rm.sh mp.sh mpall.sh filnam.sh findit.sh diffdir.sh showpath.sh"
 for S in $SH ; do
    [ -x $S ] && alias ${S/.sh/}=$S
 done
@@ -116,32 +118,22 @@ done
 #done
 
 #--------------------------------------------------------------------------------
-# 3. setup aliases to system cmds
+# 4. setup aliases to system cmds
 
-# do not put homebrew nor macports in path before system dirs
+# alias to access homebrew versions, do not put in path before system dirs
 alias sed="gsed"
 alias jq="gjq"
-alias ifc="ifconfig -a | grep -e '^[[:alpha:]]' -e 'inet '"
+
+# docker, podman, kubernetes
+# one-time:   podman machine init       # create linux VM to host containers
+# every boot: podman machine start      # start the VM before run containers
+alias pm="/opt/podman/bin/podman"    
+alias kc="$HOME/.local/bin/kubectl"
 
 # process list
 alias pst="pstree | less"
 psme() { /bin/ps | grep " -bash" | grep -v grep | awk '{print $1}'; }
 alias psm="pstree $(psme)"
-
-# kubernetes
-alias pm="/opt/podman/bin/podman"    # startup: podman machine init; podman machine start; podman info
-# one-time: podman machine init # each boot: podman machine start
-alias kc="$HOME/.local/bin/kubectl"
-
-# aspell with personal exception word list
-export AWORDS="$HOME/bin/aspell-mywords.pws"
-alias spellit="aspell -p $AWORDS list | sort | uniq"
-# used as: cat file | spellit
-
-# python via pyenv
-alias python="python3"
-alias python3.13="/Users/john.masinter_cn/.pyenv/versions/3.13.13/bin/python3.13"
-alias venv='echo $VIRTUAL_ENV'   # show which venv is active, if any
 
 # proper OpenSSL ## NOTE on mac, /usr/bin/openssl version --> LibreSSL 3.3.6
 alias  OSSL="/opt/homebrew/Cellar/openssl@4/4.1.0/bin/openssl"
@@ -149,41 +141,43 @@ export OSSL="/opt/homebrew/Cellar/openssl@4/4.1.0/bin/openssl"
 # OSSL version --> OpenSSL 4.1.0 23 Oct 2026 (Library: OpenSSL 4.1.0 23 Oct 2026)
 
 # often used system cmds
-alias al="aspell list | sort | uniq"
 alias rm="rm.sh"
 alias rmrf="/bin/rm -rf"
 alias poweroff="poweroff.sh"
-alias auth="~/bin/auth.sh"
+alias auth="$HOME/bin/auth.sh"
 alias vi="echo Please use vim"
 alias dir='echo "Please use ls instead."'
-alias dirl='echo "Please use ll or l. instead."'
+alias dirl='echo "Please use ll instead."'
 alias cp='cp -p'
 alias ldd="otool -L"
 alias dots="while true; do echo -n '.'; sleep 10; done"
+alias ifc="ifconfig -a | grep -e '^[[:alpha:]]' -e 'inet '"
+alias diff="diff -wU0"
 
 # media files, images, video, audio, all
 MyImg='*.jpg *.jpeg *.png *.gif *.webp *.bmp *.svg *.tiff *.heif *.eps *.psd *.xcf *.indd *.ai *,raw'
 MyAud='*.mp3 *.wav *.ape *.aac *.ogg *.flac *.alac *.aiff *.dsd *.pcm'
 MyVid='*.mp4 *.mov *.avi *.wmv *.flv *.webm *.mkv *.h264 *.h265'
 MyAll="$MyImg $MyAud $MyVid"
-alias lm="/bin/ls    $MyAll 2>/dev/null"  # ls media files
-alias LM="/bin/ls -l $MyAll 2>/dev/null"  # ll media files
+alias lsm="/bin/ls    $MyAll 2>/dev/null"  # ls media files
+alias llm="/bin/ls -l $MyAll 2>/dev/null"  # ll media files
 # sed 's/ \*\.[a-z]*[0-9]*//g' # filter any "*.blah" warnings
 
 # file listing shortcuts
 alias ls='/bin/ls -FG'          # ls with color and type
 alias ll='/bin/ls -ohFG'        # ll with color and type
-alias le='/bin/ls -l /etc/'     # list /etc to fill screen
-alias la='/bin/ls -aohFG'       # ll and  hidden
-alias l.='/bin/ls -FladhG .*'   # ll only hidden
-alias lg='ll | grep -i '        # ll with grep 
-alias lt='find . -type f -exec /bin/ls -lthon {} +'  # sort all sub-dirs newest first
+alias lse='/bin/ls -l /etc/'    # list /etc to fill screen
+alias lsa='/bin/ls -aohFG'      # ll and  hidden
+alias lsh='/bin/ls -FladhG .*'  # ll only hidden
+alias lsg='ll | grep -i '       # ll with grep 
 # dir listing
-lld() { ls -lFGh --color=always $* | grep -e '^d' -e '^l' ; }
-lf() { /bin/ls -ohG $1 | grep --color=always "^d"; }
-lF() { F="$1"; [ -z "$F" ] && F="."; find $F -type d -maxdepth 1 | xargs /bin/ls -Gd; }
-LF() { F="$1"; [ -z "$F" ] && F="."; find $F -type d -maxdepth 1 | xargs /bin/ls -ohGd; }
-lstr() { find . -type f -exec stat -f "%m %Sm %N" {} + | sort -n | cut -d' ' -f2- ; }
+lsd() { ls -lFGh --color=always $* | grep -e '^d' -e '^l' ; }
+lsd2() { /bin/ls -ohG --color=always $1 | grep "^d"; }
+lsd3() { F="$1"; [ -z "$F" ] && F="."; find $F -type d -maxdepth 1 | xargs /bin/ls -Gd; }
+lsd4() { F="$1"; [ -z "$F" ] && F="."; find $F -type d -maxdepth 1 | xargs /bin/ls -ohGd; }
+# recursive list all subdirs, order by timestamp
+lst() { [ -z "$1" ] && D="." || D="$*"; find $D -type f -exec stat -f "%m %Sm %N" {} + | sort -n | cut -d' ' -f2- ; }
+lsu() { [ -z "$1" ] && D="." || D="$*"; find $D -type f -exec /bin/ls -lthon {} + ; }
 
 # review / still needed?
 #alias vi="/opt/local/bin/vim"
@@ -196,7 +190,7 @@ alias ss="sudo open -a /System/Library/Frameworks/ScreenSaver.framework/Versions
 alias bash5=/opt/local/bin/bash
 
 #--------------------------------------------------------------------------------
-# 4. setup ls colors
+# 5. setup ls colors
 
 export LS_COLORS='no=00:fi=00:di=01;34:ln=01;30:pi=40;33:so=01;35:do=01;35:bd=40;33;01:cd=40;33;01:or=01;40;37;41:mi=01;05;37;41:su=37;41:sg=30;43:tw=30;42:ow=34;42:st=37;44:ex=01;35'
 
@@ -219,4 +213,8 @@ export LS_COLORS='no=00:fi=00:di=01;34:ln=01;30:pi=40;33:so=01;35:do=01;35:bd=40
 # CHR 40;33;01 # character device driver
 # ORPHAN 40;31;01 # symlink to nonexistent file
 
+#--------------------------------------------------------------------------------
+# 6. specific home or work env
+# alias.inc@ -> aliashome.inc or aliaswork.inc
+[ -e $HOME/bin/alias.inc ] && source $HOME/bin/alias.inc
 
